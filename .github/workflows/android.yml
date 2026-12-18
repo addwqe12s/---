@@ -34,6 +34,8 @@ jobs:
           cp "$BIN" app/src/main/jniLibs/arm64-v8a/libstockfish.so
           chmod +x app/src/main/jniLibs/arm64-v8a/libstockfish.so
       - run: gradle assembleDebug
+      - name: Verify APK contains Stockfish
+        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "lib/arm64-v8a/libstockfish.so"
       - uses: actions/upload-artifact@v4
         with:
           name: ChessAssistant
@@ -46,5 +48,5 @@ jobs:
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
           test -n "$VERSION"
           cp app/build/outputs/apk/debug/app-debug.apk "ChessAssistant-$VERSION.apk"
-          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Chess Assistant $VERSION" --notes "Experimental bot training build; not device tested." --prerelease
+          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Chess Assistant $VERSION" --notes "Bot training build. Device testing pending. Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_17.1" --prerelease
           gh release upload "v$VERSION" "ChessAssistant-$VERSION.apk" --clobber
