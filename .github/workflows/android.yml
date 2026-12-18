@@ -7,6 +7,9 @@ on:
       - 'build.gradle'
       - 'settings.gradle'
       - '.github/workflows/android.yml'
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
@@ -48,5 +51,7 @@ jobs:
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle)
           test -n "$VERSION"
           cp app/build/outputs/apk/debug/app-debug.apk "ChessAssistant-$VERSION.apk"
-          gh release view "v$VERSION" >/dev/null 2>&1 || gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Chess Assistant $VERSION" --notes "Bot training build. Device testing pending. Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_17.1" --prerelease
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Chess Assistant $VERSION" --notes "Bot training build. Device testing pending. Stockfish source: https://github.com/official-stockfish/Stockfish/tree/sf_17.1" --prerelease || gh release view "v$VERSION"
+          fi
           gh release upload "v$VERSION" "ChessAssistant-$VERSION.apk" --clobber
