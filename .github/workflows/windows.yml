@@ -1,0 +1,35 @@
+name: Windows Chess Assistant
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'pc/**'
+      - '.github/workflows/windows.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install python-chess pyinstaller
+      - name: Fetch Stockfish
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod https://api.github.com/repos/official-stockfish/Stockfish/releases/tags/sf_17.1
+          $asset = $release.assets | Where-Object { $_.name -match 'windows.*sse41.*zip$' } | Select-Object -First 1
+          if (!$asset) { $asset = $release.assets | Where-Object { $_.name -match 'windows.*avx2.*zip$' } | Select-Object -First 1 }
+          if (!$asset) { throw 'Stockfish asset missing' }
+          Invoke-WebRequest $asset.browser_download_url -OutFile sf.zip
+          Expand-Archive sf.zip sf
+          $exe = Get-ChildItem sf -Recurse -Filter 'stockfish*.exe' | Select-Object -First 1
+          Copy-Item $exe.FullName pc/stockfish.exe
+      - run: python -m py_compile pc/coach.py
+      - run: pyinstaller --onefile --windowed --name ChessAssistant --add-binary "pc/stockfish.exe;." pc/coach.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChessAssistant-Windows
+          path: dist/ChessAssistant.exe
